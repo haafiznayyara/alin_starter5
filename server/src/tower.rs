@@ -12,6 +12,34 @@ pub(super) struct TowerFlags {
     tower_boss_defeated: bool,
 }
 
+pub fn is_subspace_under_samples(
+    in_set: impl Fn(Vec3) -> bool,
+    samples: &[Vec3],
+    scalars: &[f64],
+) -> bool {
+    if scalars.iter().any(|k| !k.is_finite()) {
+        return false;
+    }
+    if !in_set([0.0, 0.0, 0.0]) {
+        return false;
+    }
+    let members: Vec<Vec3> = samples.iter().copied().filter(|&v| in_set(v)).collect();
+    for &u in &members {
+        for &v in &members {
+            if !in_set([u[0] + v[0], u[1] + v[1], u[2] + v[2]]) {
+                return false;
+            }
+        }
+        for &k in scalars {
+            if !in_set([k * u[0], k * u[1], k * u[2]]) {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+
 impl TowerFlags {
     pub(super) fn load(conn: &Connection, user_id: i64) -> rusqlite::Result<Self> {
         conn.query_row(
