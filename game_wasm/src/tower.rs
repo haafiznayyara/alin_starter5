@@ -14,11 +14,30 @@ pub type Vec3 = [f64; 3];
 /// Sampel yang bukan anggota diabaikan. Skalar `NaN` atau ±∞ membuat hasil `false`.
 /// Hasil `true` hanya berlaku untuk sampel yang diperiksa.
 pub fn is_subspace_under_samples(
-    _in_set: impl Fn(Vec3) -> bool,
-    _samples: &[Vec3],
-    _scalars: &[f64],
+    in_set: impl Fn(Vec3) -> bool,
+    samples: &[Vec3],
+    scalars: &[f64],
 ) -> bool {
-    todo!("Periksa vektor nol, kemudian penjumlahan dan perkalian skalar pada setiap sampel anggota.")
+    if scalars.iter().any(|k| !k.is_finite()) {
+        return false;
+    }
+    if !in_set([0.0, 0.0, 0.0]) {
+        return false;
+    }
+    let members: Vec<Vec3> = samples.iter().copied().filter(|&v| in_set(v)).collect();
+    for &u in &members {
+        for &v in &members {
+            if !in_set([u[0] + v[0], u[1] + v[1], u[2] + v[2]]) {
+                return false;
+            }
+        }
+        for &k in scalars {
+            if !in_set([k * u[0], k * u[1], k * u[2]]) {
+                return false;
+            }
+        }
+    }
+    true
 }
 
 /// PROGRAM 10 (Minggu 12): Ortogonalisasi dan normalisasi Gram-Schmidt di R^3.
