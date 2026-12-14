@@ -3,6 +3,14 @@ pub const EPS: f64 = 1e-6;
 pub type Mat2 = [[f64; 2]; 2];
 pub type Vec3 = [f64; 3];
 
+fn dot3(a: Vec3, b: Vec3) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+fn norm3(a: Vec3) -> f64 {
+    dot3(a, a).sqrt()
+}
+
 /// PROGRAM 8 (Minggu 10): Periksa syarat subruang pada sampel.
 ///
 /// `in_set` adalah aturan keanggotaan himpunan bagian dari R^3.
@@ -47,8 +55,36 @@ pub fn is_subspace_under_samples(
 /// Tanda tiap vektor basis bebas.
 /// Kembalikan `None` jika ada residual yang normanya <= EPS atau ada masukan
 /// yang tidak berhingga.
-pub fn gram_schmidt_3d(_v1: Vec3, _v2: Vec3, _v3: Vec3) -> Option<[Vec3; 3]> {
-    todo!("Kurangi proyeksi pada basis yang sudah ortonormal, lalu normalisasi tiap vektor.")
+pub fn gram_schmidt_3d(v1: Vec3, v2: Vec3, v3: Vec3) -> Option<[Vec3; 3]> {
+    if [v1, v2, v3].iter().flatten().any(|x| !x.is_finite()) {
+        return None;
+    }
+
+    let n1 = norm3(v1);
+    if !n1.is_finite() || n1 <= EPS {
+        return None;
+    }
+    let e1 = [v1[0] / n1, v1[1] / n1, v1[2] / n1];
+
+    let p21 = dot3(v2, e1);
+    let u2 = [v2[0] - p21 * e1[0], v2[1] - p21 * e1[1], v2[2] - p21 * e1[2]];
+    let n2 = norm3(u2);
+    if !n2.is_finite() || n2 <= EPS {
+        return None;
+    }
+    let e2 = [u2[0] / n2, u2[1] / n2, u2[2] / n2];
+
+    let p31 = dot3(v3, e1);
+    let u3 = [v3[0] - p31 * e1[0], v3[1] - p31 * e1[1], v3[2] - p31 * e1[2]];
+    let p32 = dot3(u3, e2);
+    let u3 = [u3[0] - p32 * e2[0], u3[1] - p32 * e2[1], u3[2] - p32 * e2[2]];
+    let n3 = norm3(u3);
+    if !n3.is_finite() || n3 <= EPS {
+        return None;
+    }
+    let e3 = [u3[0] / n3, u3[1] / n3, u3[2] / n3];
+
+    Some([e1, e2, e3])
 }
 
 /// PROGRAM 11 (Minggu 13): Transformasi linear pada vektor, T(v) = A v.
