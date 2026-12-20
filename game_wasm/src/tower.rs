@@ -3,6 +3,19 @@ pub const EPS: f64 = 1e-6;
 pub type Mat2 = [[f64; 2]; 2];
 pub type Vec3 = [f64; 3];
 
+fn mul2(x: Mat2, y: Mat2) -> Mat2 {
+    [
+        [
+            x[0][0] * y[0][0] + x[0][1] * y[1][0],
+            x[0][0] * y[0][1] + x[0][1] * y[1][1],
+        ],
+        [
+            x[1][0] * y[0][0] + x[1][1] * y[1][0],
+            x[1][0] * y[0][1] + x[1][1] * y[1][1],
+        ],
+    ]
+}
+
 /// PROGRAM 8 (Minggu 10): Periksa syarat subruang pada sampel.
 ///
 /// `in_set` adalah aturan keanggotaan himpunan bagian dari R^3.
@@ -46,8 +59,8 @@ pub fn apply_linear_transform(col0: [f64; 2], col1: [f64; 2], v: [f64; 2]) -> [f
 ///
 /// `a`, `m`, `b` disimpan baris per baris: `a[0]` adalah baris pertama A.
 /// Perkalian dari kiri (A) dan dari kanan (B) keduanya diterapkan.
-pub fn apply_matrix_operator(_a: Mat2, _m: Mat2, _b: Mat2) -> Mat2 {
-    todo!("Hitung (A * M) * B.")
+pub fn apply_matrix_operator(a: Mat2, m: Mat2, b: Mat2) -> Mat2 {
+    mul2(mul2(a, m), b)
 }
 
 /// MINGGU 14: Nilai eigen matriks 2 x 2 dari persamaan karakteristik.
@@ -74,8 +87,25 @@ pub fn eigenspace_basis_2x2(_a: Mat2, _lambda: f64) -> Option<[f64; 2]> {
 /// Di atas ambang norma tersebut, toleransi residu bersifat relatif terhadap
 /// skala vektor. Kembalikan `false` jika ada masukan yang tidak berhingga
 /// atau jika `tol < 0`.
-pub fn verify_eigenvector(_a: Mat2, _lambda: f64, _v: [f64; 2], _tol: f64) -> bool {
-    todo!("Periksa ||A v - lambda v|| relatif terhadap ||v||.")
+pub fn verify_eigenvector(a: Mat2, lambda: f64, v: [f64; 2], tol: f64) -> bool {
+    if !a.iter().flatten().all(|x| x.is_finite())
+        || !lambda.is_finite()
+        || !v[0].is_finite()
+        || !v[1].is_finite()
+        || !tol.is_finite()
+        || tol < 0.0
+    {
+        return false;
+    }
+    let norm_v = v[0].hypot(v[1]);
+    if !norm_v.is_finite() || norm_v <= EPS {
+        return false;
+    }
+    let u = [v[0] / norm_v, v[1] / norm_v];
+    let r0 = (a[0][0] - lambda) * u[0] + a[0][1] * u[1];
+    let r1 = a[1][0] * u[0] + (a[1][1] - lambda) * u[1];
+    let res = r0.hypot(r1);
+    res.is_finite() && res <= tol
 }
 
 #[cfg(test)]
