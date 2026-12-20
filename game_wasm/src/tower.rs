@@ -3,6 +3,10 @@ pub const EPS: f64 = 1e-6;
 pub type Mat2 = [[f64; 2]; 2];
 pub type Vec3 = [f64; 3];
 
+fn mat2_finite(a: Mat2) -> bool {
+    a.iter().flatten().all(|x| x.is_finite())
+}
+
 fn dot3(a: Vec3, b: Vec3) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
@@ -107,8 +111,25 @@ pub fn apply_matrix_operator(_a: Mat2, _m: Mat2, _b: Mat2) -> Mat2 {
 /// `det(A - lambda I) = lambda^2 - tr(A) lambda + det(A) = 0`.
 /// Kembalikan `Some((kecil, besar))` terurut menaik. Diskriminan dalam toleransi
 /// EPS dianggap nol. Kembalikan `None` jika nilai eigen kompleks atau masukan tak hingga.
-pub fn eigenvalues_2x2(_a: Mat2) -> Option<(f64, f64)> {
-    todo!("Hitung trace dan determinan, lalu selesaikan persamaan kuadratnya.")
+pub fn eigenvalues_2x2(a: Mat2) -> Option<(f64, f64)> {
+    if !mat2_finite(a) {
+        return None;
+    }
+    let tr = a[0][0] + a[1][1];
+    let det = a[0][0] * a[1][1] - a[0][1] * a[1][0];
+    let disc = tr * tr - 4.0 * det;
+    if !tr.is_finite() || !det.is_finite() || !disc.is_finite() {
+        return None;
+    }
+    if disc < -EPS {
+        return None;
+    }
+    if disc.abs() <= EPS {
+        let r = 0.5 * tr;
+        return Some((r, r));
+    }
+    let s = disc.sqrt();
+    Some((0.5 * (tr - s), 0.5 * (tr + s)))
 }
 
 /// MINGGU 14: Satu vektor basis ruang eigen untuk `lambda`, yaitu penyelesaian
@@ -116,8 +137,39 @@ pub fn eigenvalues_2x2(_a: Mat2) -> Option<(f64, f64)> {
 ///
 /// Kembalikan `None` jika `lambda` bukan nilai eigen dari A.
 /// Kelipatan skalar tak nol dari vektor eigen juga merupakan jawaban yang benar.
-pub fn eigenspace_basis_2x2(_a: Mat2, _lambda: f64) -> Option<[f64; 2]> {
-    todo!("Bentuk A - lambda I, lalu cari satu penyelesaian tak nol.")
+pub fn eigenspace_basis_2x2(a: Mat2, lambda: f64) -> Option<[f64; 2]> {
+    if !mat2_finite(a) || !lambda.is_finite() {
+        return None;
+    }
+    let b00 = a[0][0] - lambda;
+    let b01 = a[0][1];
+    let b10 = a[1][0];
+    let b11 = a[1][1] - lambda;
+
+    let r0 = b00.hypot(b01);
+    let r1 = b10.hypot(b11);
+    if !r0.is_finite() || !r1.is_finite() {
+        return None;
+    }
+    if r0 <= EPS && r1 <= EPS {
+        return Some([1.0, 0.0]);
+    }
+
+    let (u, other_res, scale) = if r0 >= r1 {
+        let u = [-b01 / r0, b00 / r0];
+        let res = (b10 * u[0] + b11 * u[1]).abs();
+        (u, res, r0)
+    } else {
+        let u = [-b11 / r1, b10 / r1];
+        let res = (b00 * u[0] + b01 * u[1]).abs();
+        (u, res, r1)
+    };
+
+    if other_res.is_finite() && other_res <= EPS * scale.max(1.0) {
+        Some(u)
+    } else {
+        None
+    }
 }
 
 /// MINGGU 14: Periksa apakah `v` bukan nol adalah vektor eigen untuk `lambda`.
